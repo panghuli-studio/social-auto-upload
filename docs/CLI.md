@@ -128,8 +128,11 @@ sau douyin login --account <account_name>
 sau douyin login --account <account_name> --headless
 sau douyin check --account <account_name>
 sau douyin upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --desc "示例简介" --tags 运动,训练
+sau douyin upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --headed --fill-only
 sau douyin upload-note --account <account_name> --images videos/1.png videos/2.png --title "图文标题" --note "图文示例" --tags 图文,测试
 ```
+
+`--fill-only` 填完表单不点「发布」，stdout 单独输出一行 `SAU_FILL_ONLY_READY` 后保持浏览器打开：人在浏览器里点了发布、页面跳到作品管理页时退出码 0；没发布就关掉页面或浏览器时退出码 1，stderr 为 `fill-only: closed before publish`。必须配 `--headed`。
 
 抖音短信验证码补充说明：
 
