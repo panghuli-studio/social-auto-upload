@@ -52,6 +52,14 @@ def register(platform_parsers):
         help="Exact Douyin self-declaration option text; omitted means do not set one",
     )
     upload_video_parser.add_argument("--collection", default=None, help="Optional collection name to add the work into (must already exist)")
+    upload_video_parser.add_argument(
+        "--fill-only",
+        action="store_true",
+        help=(
+            "Fill the form but do not click publish; print SAU_FILL_ONLY_READY on stdout and keep the browser open "
+            "until you publish (exit 0) or close it (exit 1). Requires --headed"
+        ),
+    )
     add_runtime_flags(upload_video_parser)
 
     upload_note_parser = douyin_actions.add_parser("upload-note", help="Upload one note to Douyin")
@@ -84,6 +92,7 @@ class DouyinVideoUploadRequest:
     headless: bool = True
     declaration: str | None = None
     collection_name: str | None = None
+    fill_only: bool = False
 
 
 @dataclass(slots=True)
@@ -140,6 +149,7 @@ async def upload_video(request: DouyinVideoUploadRequest) -> Path:
         debug=request.debug,
         headless=request.headless,
         collection_name=request.collection_name,
+        fill_only=request.fill_only,
     )
     await app.douyin_upload_video()
     return account_file
@@ -186,6 +196,8 @@ async def run(args):
     publish_strategy = DOUYIN_PUBLISH_STRATEGY_SCHEDULED if args.schedule else DOUYIN_PUBLISH_STRATEGY_IMMEDIATE
 
     if args.action == "upload-video":
+        if args.fill_only and args.headless:
+            raise RuntimeError("--fill-only requires --headed")
         request = DouyinVideoUploadRequest(
             account_name=args.account,
             video_file=args.file,
@@ -203,6 +215,7 @@ async def run(args):
             debug=args.debug,
             headless=args.headless,
             collection_name=args.collection,
+            fill_only=args.fill_only,
         )
         await upload_video(request)
         print(f"Douyin video upload submitted: {request.video_file}")

@@ -44,6 +44,7 @@ sau douyin upload-video \
   [--thumbnail <image-path>] \
   [--product-link <url>] \
   [--product-title "<title>"] \
+  [--fill-only] \
   [--debug] \
   [--headless | --headed]
 ```
@@ -59,6 +60,7 @@ sau douyin upload-video \
   - `--thumbnail`
   - `--product-link`
   - `--product-title`
+  - `--fill-only`：填完不点「发布」，stdout 输出一行 `SAU_FILL_ONLY_READY` 后等人在浏览器里发布（退出码 0）或关掉浏览器（退出码 1，stderr 为 `fill-only: closed before publish`）；必须配 `--headed`
   - `--debug`
   - `--headless`
   - `--headed`

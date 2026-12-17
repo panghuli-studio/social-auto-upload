@@ -53,13 +53,16 @@ summary: 使用 sau 登录抖音并发布视频或图文。
 
 ## 仅填写、不发布
 
-`sau douyin upload-video` 和 `sau douyin upload-note` 会立即发布或定时发布，不提供“只填写表单”模式。
+`sau douyin upload-video --headed --fill-only` 填完表单（标题、描述、话题、声明、合集、封面、定时）后不点「发布」，在 stdout 单独输出一行 `SAU_FILL_ONLY_READY`，保持浏览器打开，等人在浏览器里操作：
 
-- 用户明确要求发布时，继续使用上述 `sau` 命令。
-- 用户只要求准备发布表单、停在最终发布前供人工检查时，不要执行上述发布命令；可选择独立第三方项目 [douyin-fill](https://github.com/huiguyy/douyin-fill)。
+- 人点了「发布」、页面跳到作品管理页：保存登录状态，退出码 0。
+- 没发布就关掉页面或浏览器：退出码 1，stderr 为 `fill-only: closed before publish`。
+
+`--fill-only` 必须配 `--headed`。`sau douyin upload-note` 没有只填写模式，会立即发布或定时发布。
+
+- 用户明确要求发布时，使用不带 `--fill-only` 的命令。
+- 用户只要求准备发布表单、停在最终发布前供人工检查时，使用 `--headed --fill-only`；看到 `SAU_FILL_ONLY_READY` 只能报告“已填写，待人工确认”，不能报告“已发布”。
 - 用户意图不明确时，先确认目标是“仅填写”还是“发布”。
-
-该替代项目不随本仓库安装，也不是 `sau douyin` 子命令。支持的内容类型、安装方式和限制以其文档为准。仅填写完成后只能报告“已填写，待人工确认”，不能报告“已发布”。
 
 ## 执行前检查
 

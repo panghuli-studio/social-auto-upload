@@ -268,6 +268,7 @@ class BrowserCliDispatchTests(unittest.TestCase):
             product_title="",
             declaration="已确认声明原文",
             collection=None,
+            fill_only=False,
             debug=False,
             headless=True,
         )

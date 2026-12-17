@@ -29,6 +29,7 @@ DOUYIN_UPLOAD_STALL_SECONDS = 120
 DOUYIN_UPLOAD_MAX_RETRIES = 2
 DOUYIN_UPLOAD_POLL_SECONDS = 2
 DOUYIN_UPLOAD_CARD_SELECTOR = '[class^="long-card"], [class*="upload-card"], div.progress-div'
+DOUYIN_FILL_ONLY_READY_MARKER = "SAU_FILL_ONLY_READY"
 
 
 def _msg(emoji: str, text: str) -> str:
@@ -649,6 +650,7 @@ class DouYinVideo(DouYinBaseUploader):
         debug: bool = DEBUG_MODE,
         headless: bool = LOCAL_CHROME_HEADLESS,
         declaration: str | None = None,
+        fill_only: bool = False,
     ):
         super().__init__(
             publish_date=publish_date,
@@ -667,6 +669,7 @@ class DouYinVideo(DouYinBaseUploader):
         self.desc = desc or ""
         self.collection_name = collection_name
         self.declaration = declaration.strip() if declaration and declaration.strip() else None
+        self.fill_only = fill_only
 
     async def apply_self_declaration(self, page: Page) -> None:
         if not self.declaration:
@@ -837,6 +840,18 @@ class DouYinVideo(DouYinBaseUploader):
                 )
             was_failed = failed
             await asyncio.sleep(DOUYIN_UPLOAD_POLL_SECONDS)
+
+    async def wait_for_owner_publish(self, page: Page) -> None:
+        douyin_logger.info(_msg("✋", "只填写模式：表单已填好，等你在浏览器里点「发布」"))
+        # 调用方按 stdout 里单独这一行判断表单已填好。
+        print(DOUYIN_FILL_ONLY_READY_MARKER, flush=True)
+        try:
+            await page.wait_for_url("https://creator.douyin.com/creator-micro/content/manage**", timeout=0)
+        except Exception as exc:
+            if page.is_closed():
+                raise RuntimeError("fill-only: closed before publish") from exc
+            raise
+        douyin_logger.success(_msg("🥳", "已在浏览器里发布，小人收工"))
 
     async def handle_auto_video_cover(self, page):
         if await page.get_by_text("请设置封面后再发布").first.is_visible():
@@ -1099,8 +1114,11 @@ class DouYinVideo(DouYinBaseUploader):
         if self.publish_strategy == DOUYIN_PUBLISH_STRATEGY_SCHEDULED and self.publish_date != 0:
             await self.set_schedule_time_douyin(page, self.publish_date)
 
+        if self.fill_only:
+            await self.wait_for_owner_publish(page)
+
         sms_prompt_logged = False
-        while True:
+        while not self.fill_only:
             try:
                 # 移除会拦截发布按钮点击的新手引导/话题下拉浮层
                 await page.evaluate(
