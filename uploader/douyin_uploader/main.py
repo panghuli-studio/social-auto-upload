@@ -4,6 +4,7 @@ from datetime import datetime
 import asyncio
 import inspect
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -22,6 +23,12 @@ from utils.log import douyin_logger
 
 DOUYIN_PUBLISH_STRATEGY_IMMEDIATE = "immediate"
 DOUYIN_PUBLISH_STRATEGY_SCHEDULED = "scheduled"
+# 上传卡住时页面停在 0% 约 60 秒后自己报「上传失败」（上游 #307、#325）。停滞上限取它的两倍，
+# 只在页面既不前进也不报失败时兜底；不设总时长上限，进度一直在走的大文件不受影响。
+DOUYIN_UPLOAD_STALL_SECONDS = 120
+DOUYIN_UPLOAD_MAX_RETRIES = 2
+DOUYIN_UPLOAD_POLL_SECONDS = 2
+DOUYIN_UPLOAD_CARD_SELECTOR = '[class^="long-card"], [class*="upload-card"], div.progress-div'
 
 
 def _msg(emoji: str, text: str) -> str:
@@ -791,6 +798,46 @@ class DouYinVideo(DouYinBaseUploader):
         douyin_logger.warning(_msg("😵", "视频上传摔了一跤，小人马上重新上传"))
         await page.locator('div.progress-div [class^="upload-btn-input"]').set_input_files(self.file_path)
 
+    async def wait_for_video_upload(self, page: Page) -> None:
+        loop = asyncio.get_running_loop()
+        retries = 0
+        was_failed = False
+        last_progress = None
+        last_change = loop.time()
+        while True:
+            try:
+                texts = await page.locator(DOUYIN_UPLOAD_CARD_SELECTOR).all_inner_texts()
+            except Exception:
+                texts = []
+            card_text = " ".join(" ".join(text.split()) for text in texts)
+            match = re.search(r"(\d{1,3}(?:\.\d+)?)%", card_text)
+            progress = match.group(1) if match else None
+            if progress != last_progress:
+                douyin_logger.debug(_msg("🏃", f"上传进度变化: {card_text}"))
+                last_progress = progress
+                last_change = loop.time()
+
+            # 失败卡片的文案是「上传失败，重新上传」，同时含完成标志「重新上传」，必须先判失败。
+            failed = "上传失败" in card_text
+            if failed and not was_failed:
+                if retries >= DOUYIN_UPLOAD_MAX_RETRIES:
+                    raise RuntimeError(
+                        f"抖音视频上传失败：已重新上传 {retries} 次仍失败，重传次数用尽。页面显示：{card_text}"
+                    )
+                retries += 1
+                douyin_logger.error(_msg("😵", f"检测到上传失败，第 {retries} 次重新上传"))
+                await self.handle_upload_error(page)
+                last_change = loop.time()
+            elif not failed and "重新上传" in card_text:
+                douyin_logger.success(_msg("🥳", "视频已经传完啦"))
+                return
+            elif loop.time() - last_change >= DOUYIN_UPLOAD_STALL_SECONDS:
+                raise TimeoutError(
+                    f"抖音视频上传超时：进度 {DOUYIN_UPLOAD_STALL_SECONDS} 秒没有变化，判定上传卡住。页面显示：{card_text or '未找到上传进度'}"
+                )
+            was_failed = failed
+            await asyncio.sleep(DOUYIN_UPLOAD_POLL_SECONDS)
+
     async def handle_auto_video_cover(self, page):
         if await page.get_by_text("请设置封面后再发布").first.is_visible():
             douyin_logger.info(_msg("🧍", "发布前还得先把封面弄好"))
@@ -1024,20 +1071,7 @@ class DouYinVideo(DouYinBaseUploader):
         await self.fill_title_and_description(page, self.title, self.desc, self.tags)
         douyin_logger.info(_msg("🏷️", f"小人一共贴了 {len(self.tags)} 个话题"))
 
-        while True:
-            try:
-                number = await page.locator('[class^="long-card"] div:has-text("重新上传")').count()
-                if number > 0:
-                    douyin_logger.success(_msg("🥳", "视频已经传完啦"))
-                    break
-                douyin_logger.info(_msg("🏃", "小人正在努力上传视频"))
-                await asyncio.sleep(2)
-                if await page.locator('div.progress-div > div:has-text("上传失败")').count():
-                    douyin_logger.error(_msg("😵", "检测到上传失败，小人准备重试"))
-                    await self.handle_upload_error(page)
-            except Exception:
-                douyin_logger.debug(_msg("🧍", "小人还在等视频上传完成"))
-                await asyncio.sleep(2)
+        await self.wait_for_video_upload(page)
 
         if self.productLink and self.productTitle:
             douyin_logger.info(_msg("🛒", "小人正在设置商品链接"))
