@@ -17,6 +17,7 @@ sau douyin upload-video \
   --title "Douyin video from bash" \
   --desc "Douyin video description from bash" \
   --tags "cli,video" \
+  --declaration "内容由AI生成" \
   --thumbnail "$thumbnail" \
   --headless
 

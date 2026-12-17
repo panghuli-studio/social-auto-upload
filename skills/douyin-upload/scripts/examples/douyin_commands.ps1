@@ -16,6 +16,7 @@ sau douyin upload-video `
   --title "Douyin video from PowerShell" `
   --desc "Douyin video description from PowerShell" `
   --tags "cli,video" `
+  --declaration "内容由AI生成" `
   --thumbnail $thumbnail `
   --headless
 

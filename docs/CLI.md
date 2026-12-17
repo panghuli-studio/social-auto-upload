@@ -127,10 +127,12 @@ sau wechat upload-article --account creator --title "文章标题" --content-fil
 sau douyin login --account <account_name>
 sau douyin login --account <account_name> --headless
 sau douyin check --account <account_name>
-sau douyin upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --desc "示例简介" --tags 运动,训练
-sau douyin upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --headed --fill-only
+sau douyin upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --desc "示例简介" --tags 运动,训练 --declaration 内容由AI生成
+sau douyin upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --declaration 内容由AI生成 --headed --fill-only
 sau douyin upload-note --account <account_name> --images videos/1.png videos/2.png --title "图文标题" --note "图文示例" --tags 图文,测试
 ```
+
+`--declaration` 必填，值为抖音「自主声明」弹窗里选项的原文，例如 `内容由AI生成`、`内容为转载信息`、`内容为个人观点或见解`，按实际情况选择；不传时命令直接报参数错误。
 
 `--fill-only` 填完表单不点「发布」，stdout 单独输出一行 `SAU_FILL_ONLY_READY` 后保持浏览器打开：人在浏览器里点了发布、页面跳到作品管理页时退出码 0；没发布就关掉页面或浏览器时退出码 1，stderr 为 `fill-only: closed before publish`。必须配 `--headed`。
 
@@ -334,7 +336,7 @@ sau hupu upload-video --account <account_name> --file videos/demo.mp4 --title "�
 抖音、快手、小红书、视频号的图文或视频上传、Bilibili 的视频上传，以及大鱼号的视频和文章上传支持 `--schedule`。只要传了 `--schedule`，CLI 就会自动切换到对应平台的定时发布策略；不传则默认立即发布。大鱼号时间固定为北京时间，范围为 2 小时后至 7 天内、5 分钟一档。百家号、支付宝生活号、微博和虎扑当前不支持 `--schedule`。
 
 ```bash
-sau douyin upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --desc "示例简介" --schedule "2026-03-24 21:30"
+sau douyin upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --desc "示例简介" --declaration 内容由AI生成 --schedule "2026-03-24 21:30"
 sau douyin upload-note --account <account_name> --images videos/1.png videos/2.png --title "图文标题" --note "图文示例" --schedule "2026-03-24 21:30"
 sau kuaishou upload-video --account <account_name> --file videos/demo.mp4 --title "示例标题" --desc "示例简介" --schedule "2026-03-24 21:30"
 sau kuaishou upload-note --account <account_name> --images videos/1.png videos/2.png videos/3.png --title "图文标题" --note "图文示例" --schedule "2026-03-24 21:30"
