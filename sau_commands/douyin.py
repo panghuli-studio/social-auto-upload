@@ -49,7 +49,11 @@ def register(platform_parsers):
     upload_video_parser.add_argument("--product-title", default="", help="Optional product title")
     upload_video_parser.add_argument(
         "--declaration",
-        help="Exact Douyin self-declaration option text; omitted means do not set one",
+        required=True,
+        help=(
+            "Exact Douyin self-declaration option text as shown on the page, "
+            "such as 内容由AI生成, 内容为转载信息 or 内容为个人观点或见解"
+        ),
     )
     upload_video_parser.add_argument("--collection", default=None, help="Optional collection name to add the work into (must already exist)")
     upload_video_parser.add_argument(

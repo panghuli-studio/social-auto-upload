@@ -38,6 +38,7 @@ sau douyin upload-video \
   --account <account> \
   --file <video-path> \
   --title "<title>" \
+  --declaration "<自主声明选项原文>" \
   [--desc "<description>"] \
   [--tags tag1,tag2] \
   [--schedule "YYYY-MM-DD HH:MM"] \
@@ -53,6 +54,7 @@ sau douyin upload-video \
   - `--account`
   - `--file`
   - `--title`
+  - `--declaration`：抖音「自主声明」弹窗里选项的原文，例如 `内容由AI生成`、`内容为转载信息`、`内容为个人观点或见解`，按实际情况选择，不要替用户猜测
 - 可选参数:
   - `--desc`
   - `--tags`

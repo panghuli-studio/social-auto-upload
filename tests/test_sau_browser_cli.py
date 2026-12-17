@@ -2,6 +2,8 @@ import sau_commands.douyin
 import sau_commands.tencent
 import sau_commands.xiaohongshu
 import asyncio
+import contextlib
+import io
 import tempfile
 import unittest
 from argparse import Namespace
@@ -36,6 +38,8 @@ class BrowserCliParserTests(unittest.TestCase):
                     "标题",
                     "--desc",
                     "视频简介",
+                    "--declaration",
+                    "内容由AI生成",
                 ]
             )
 
@@ -65,6 +69,8 @@ class BrowserCliParserTests(unittest.TestCase):
                     str(landscape_path),
                     "--thumbnail-portrait",
                     str(portrait_path),
+                    "--declaration",
+                    "内容由AI生成",
                 ]
             )
 
@@ -83,15 +89,18 @@ class BrowserCliParserTests(unittest.TestCase):
             ])
         self.assertEqual(args.declaration, "已确认声明原文")
 
-    def test_douyin_upload_video_has_no_implicit_declaration(self):
+    def test_douyin_upload_video_requires_declaration(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             video_path = Path(tmp_dir) / "demo.mp4"
             video_path.write_bytes(b"video")
-            args = sau_cli.build_parser().parse_args([
-                "douyin", "upload-video", "--account", "creator",
-                "--file", str(video_path), "--title", "标题",
-            ])
-        self.assertIsNone(args.declaration)
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit) as raised:
+                sau_cli.build_parser().parse_args([
+                    "douyin", "upload-video", "--account", "creator",
+                    "--file", str(video_path), "--title", "标题",
+                ])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("--declaration", stderr.getvalue())
 
     def test_douyin_request_legacy_positional_runtime_flags_keep_their_meaning(self):
         request = sau_commands.douyin.DouyinVideoUploadRequest(

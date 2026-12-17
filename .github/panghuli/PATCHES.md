@@ -23,6 +23,7 @@
 | 抖音不注入 `stealth.min.js`（视频上传、图文上传、cookie 校验、扫码登录 4 处） | patchright 1.58.2 注入 init script 时改写 CSP，拦下抖音上传组件的 `blob:` Worker，上传停在 0%、约 60 秒后失败；只改抖音，不动全局 `set_init_script` | #2 | issue #307、#325；PR #311（照此实现）、#323、#326、#308 | 仅本 fork |
 | 抖音上传等待有上限：先判「上传失败」再判完成；进度停滞 120 秒抛 `TimeoutError`；「上传失败」后最多重新上传 2 次，再失败抛 `RuntimeError` | 原循环无上限，卡住时每约 60 秒重传一次、永不退出；失败卡片「上传失败，重新上传」含完成标志「重新上传」，会被误判为传完 | #3 | issue #307、#325；PR #326（取其中这两处） | 仅本 fork |
 | 抖音 `upload-video --fill-only`：填完不点「发布」，stdout 输出 `SAU_FILL_ONLY_READY`，等人在浏览器里发布（退出码 0）或关掉（退出码 1，stderr `fill-only: closed before publish`）；必须 `--headed` | 遇到风控时由人在浏览器里点发布；上游抖音没有只填写模式 | #4 | — | 仅本 fork |
+| 抖音 `upload-video --declaration` 改为必填，去掉 `upload()` 里默认选「内容由AI生成」 | 声明必须按实际内容由调用方选择，不能替用户默认；未传时 argparse 报参数错误（退出码 2） | #5 | — | 仅本 fork |
 
 ## 上传等待的取值口径（#3）
 

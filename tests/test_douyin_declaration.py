@@ -55,6 +55,41 @@ class DouyinDeclarationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "自主声明"):
             asyncio.run(video.apply_self_declaration(object()))
 
+    def test_upload_without_declaration_does_not_default_to_ai_generated(self):
+        class _Stop(Exception):
+            pass
+
+        video = DouYinVideo("标题", "/tmp/demo.mp4", [], 0, "/tmp/cookie.json")
+        video.validate_upload_args = AsyncMock()
+        video.fill_title_and_description = AsyncMock()
+        video.wait_for_video_upload = AsyncMock()
+        video.set_self_declaration = AsyncMock(return_value=True)
+        video.apply_collection = AsyncMock(side_effect=_Stop())
+
+        locator = MagicMock()
+        locator.first = locator
+        locator.count = AsyncMock(return_value=1)
+        locator.wait_for = AsyncMock()
+        locator.set_input_files = AsyncMock()
+        page = MagicMock()
+        page.goto = AsyncMock()
+        page.wait_for_url = AsyncMock()
+        page.wait_for_timeout = AsyncMock()
+        page.locator.return_value = locator
+        context = MagicMock()
+        context.new_page = AsyncMock(return_value=page)
+        browser = MagicMock()
+        browser.new_context = AsyncMock(return_value=context)
+        playwright = MagicMock()
+        playwright.chromium.launch = AsyncMock(return_value=browser)
+
+        with patch.object(douyin_main.asyncio, "sleep", AsyncMock()), self.assertRaises(_Stop):
+            asyncio.run(video.upload(playwright))
+
+        video.wait_for_video_upload.assert_awaited_once()
+        video.set_self_declaration.assert_not_awaited()
+        self.assertIsNone(video.declaration)
+
     def test_declaration_failure_closes_browser_resources(self):
         video = DouYinVideo(
             "标题", "/tmp/demo.mp4", [], 0, "/tmp/cookie.json",

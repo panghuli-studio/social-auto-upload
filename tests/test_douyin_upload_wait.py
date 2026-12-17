@@ -127,6 +127,7 @@ class SauEntryExitCodeTests(unittest.TestCase):
             ):
                 code = sau_cli.main([
                     "douyin", "upload-video", "--account", "main", "--file", str(video_file), "--title", "标题",
+                    "--declaration", "内容由AI生成",
                 ])
         self.assertEqual(code, 1)
         self.assertIn("抖音视频上传超时", stderr.getvalue())
